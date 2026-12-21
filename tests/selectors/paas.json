@@ -1,0 +1,13 @@
+{
+  "css": {
+    "notices": "[role=\"region\"][aria-label=\"Notifications\"]",
+    "notice": "[role=\"region\"][aria-label=\"Notifications\"] [role=\"status\"], [role=\"region\"][aria-label=\"Notifications\"] [role=\"alert\"]",
+    "form alert": "main [role=\"alert\"]",
+    "account menu": "button[aria-label^=\"Account menu for \"]",
+    "deployment row": ".deployment-table-row",
+    "deployment status": ".deployment-table-row a[title]",
+    "deployment log": "#logs",
+    "deployment log line": "#logs [data-log-line]",
+    "resource row": "main .environment-resource-grid"
+  }
+}

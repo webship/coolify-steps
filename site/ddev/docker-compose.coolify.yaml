@@ -1,0 +1,141 @@
+# The self-hosted PaaS and the server it manages, as services of the DDEV project, written by the build script into
+# .ddev/docker-compose.coolify.yaml with the releases in place of @APP_IMAGE@, @DB_IMAGE@, @REDIS_IMAGE@ and
+# @ENGINE_IMAGE@, the memory cap in place of @MEMORY_LIMIT@, and the sandbox network in place of @SANDBOX_SUBNET@ and
+# @SERVER_IP@.
+#
+#   server    the one server the app manages: a Docker engine of its own (Docker in Docker) with an SSH server, built
+#             from site/ddev/server/Dockerfile, at a fixed address (@SERVER_IP@) of the project's "sandbox" network.
+#             The app's container maps the name it gives its "localhost" server (host.docker.internal) to that
+#             address, ahead of the machine's own entry DDEV adds, and the build then sets the server's address to it,
+#             so the app's first server is this sandbox, never the machine. Its first start makes the app's SSH key
+#             pair in the volume they share and lets the key in. Nothing is published on the host, and the host's
+#             Docker socket is never mounted anywhere.
+#   coolify   the app, from its official image: the dashboard (port 8080), its realtime server (6001) and its
+#             terminal server (6002). The web container's nginx sends the project's address to them.
+#   postgres  its database; redis its queue and cache.
+#
+# The passwords and keys of the app are in .ddev/.env.coolify, a file only its owner reads, written by the build
+# script (never on a command line). Each service is capped at @MEMORY_LIMIT@.
+services:
+  server:
+    build:
+      context: ./server
+      args:
+        ENGINE_IMAGE: @ENGINE_IMAGE@
+    image: webship-paas-server:${DDEV_SITENAME}
+    container_name: ddev-${DDEV_SITENAME}-server
+    privileged: true
+    restart: "no"
+    environment:
+      DOCKER_TLS_CERTDIR: ""
+    mem_limit: @MEMORY_LIMIT@
+    networks:
+      default:
+      sandbox:
+        ipv4_address: @SERVER_IP@
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    volumes:
+      - server-docker:/var/lib/docker
+      - server-data:/data
+      - app-ssh:/app-ssh
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /root/.ssh/authorized_keys && docker info > /dev/null 2>&1"]
+      interval: 3s
+      retries: 60
+      timeout: 5s
+  postgres:
+    image: @DB_IMAGE@
+    container_name: ddev-${DDEV_SITENAME}-postgres
+    restart: "no"
+    env_file:
+      - .env.coolify
+    mem_limit: @MEMORY_LIMIT@
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    volumes:
+      - app-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coolify -d coolify"]
+      interval: 3s
+      retries: 40
+      timeout: 3s
+  redis:
+    image: @REDIS_IMAGE@
+    container_name: ddev-${DDEV_SITENAME}-redis
+    restart: "no"
+    env_file:
+      - .env.coolify
+    command: ["sh", "-c", "exec redis-server --save 20 1 --loglevel warning --requirepass \"$$REDIS_PASSWORD\""]
+    mem_limit: @MEMORY_LIMIT@
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    volumes:
+      - app-redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 3s
+      retries: 40
+      timeout: 3s
+  coolify:
+    image: @APP_IMAGE@
+    container_name: ddev-${DDEV_SITENAME}-coolify
+    restart: "no"
+    working_dir: /var/www/html
+    env_file:
+      - .env.coolify
+    environment:
+      APP_ENV: production
+      PHP_MEMORY_LIMIT: 256M
+      PHP_FPM_PM_CONTROL: dynamic
+      PHP_FPM_PM_START_SERVERS: "1"
+      PHP_FPM_PM_MIN_SPARE_SERVERS: "1"
+      PHP_FPM_PM_MAX_SPARE_SERVERS: "4"
+      PUSHER_BACKEND_PORT: "6001"
+      DB_HOST: postgres
+      REDIS_HOST: redis
+    expose:
+      - "8080"
+      - "6001"
+      - "6002"
+    mem_limit: @MEMORY_LIMIT@
+    extra_hosts:
+      - host.docker.internal=@SERVER_IP@
+    networks:
+      default:
+      sandbox:
+    depends_on:
+      server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    volumes:
+      - app-ssh:/var/www/html/storage/app/ssh
+      - app-applications:/var/www/html/storage/app/applications
+      - app-databases:/var/www/html/storage/app/databases
+      - app-services:/var/www/html/storage/app/services
+      - app-backups:/var/www/html/storage/app/backups
+networks:
+  # The network of the app and its server (a fixed range, so the server's address is known before the start).
+  sandbox:
+    ipam:
+      config:
+        - subnet: @SANDBOX_SUBNET@
+volumes:
+  server-docker:
+  server-data:
+  app-ssh:
+  app-db:
+  app-redis:
+  app-applications:
+  app-databases:
+  app-services:
+  app-backups:
