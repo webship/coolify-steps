@@ -1,0 +1,74 @@
+{
+  "name": "@webship-js/coolify-steps",
+  "version": "2.0.0",
+  "description": "Cucumber step definitions for the self-hosted PaaS Coolify, a pack for webship-js (Playwright and Cucumber): the first-run registration of the root account and the onboarding, signing in and out, projects and their environments, the servers and their validation, and a resource made from a container image: its configuration, a deployment and its log, its status, and removing it, all waited on through the app's own signals. What a scenario makes is removed at its end.",
+  "main": "tests/step-definitions/paas-helpers.js",
+  "files": [
+    "tests/step-definitions/",
+    "tests/features/",
+    "tests/selectors/",
+    "site/",
+    "assets/logo.svg",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "cucumber-js --config cucumber.js",
+    "test:dry": "cucumber-js --config cucumber.js --dry-run",
+    "test:examples": "node tests/check-examples.js",
+    "test:paths": "node tests/check-paths.js",
+    "test:must-fail": "node tests/check-must-fail.js",
+    "test:chromium": "BROWSER=chromium cucumber-js --config cucumber.js",
+    "test:firefox": "BROWSER=firefox cucumber-js --config cucumber.js",
+    "test:webkit": "BROWSER=webkit cucumber-js --config cucumber.js",
+    "test:headed": "HEADLESS=false cucumber-js --config cucumber.js",
+    "generate-reports": "generate-reports",
+    "test:fast": "SLOW_MO=0 cucumber-js --config cucumber.js"
+  },
+  "keywords": [
+    "webship-js",
+    "coolify",
+    "paas",
+    "self-hosted",
+    "deployment",
+    "servers",
+    "cucumber",
+    "cucumber-js",
+    "playwright",
+    "bdd",
+    "gherkin",
+    "step-definitions",
+    "e2e-testing"
+  ],
+  "author": "Webship.co",
+  "funding": {
+    "type": "individual",
+    "url": "https://webship.co/sponsor"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/webship/coolify-steps.git"
+  },
+  "bugs": {
+    "url": "https://github.com/webship/coolify-steps/issues"
+  },
+  "homepage": "https://github.com/webship/coolify-steps#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">= 24.0"
+  },
+  "peerDependencies": {
+    "webship-js": "^2.0.22"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.0",
+    "webship-js": "^2.0.22"
+  },
+  "overrides": {
+    "@cucumber/cucumber": "^12"
+  }
+}
