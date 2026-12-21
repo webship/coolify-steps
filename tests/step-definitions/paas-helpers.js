@@ -17,7 +17,7 @@ const path = require('path');
 const fs = require('fs');
 const {
   waitBudget, eventually, clickLocator, fillLocator, oneVisible, failure, isTimeout, excerpt, gotoUrl, resolveUrl,
-  ifShown, resolveUser, setChecked, withinTimeLimit, onNewPage,
+  ifShown, resolveUser, setChecked, withinTimeLimit, onNewPage, typeLocator,
 } = require('webship-js/tests/step-definitions/webship');
 
 /** The selector preset of this pack: names a project may set to its own selectors in worldParameters.selectors.css. */
@@ -386,7 +386,9 @@ async function confirmDialog(world) {
       await clickLocator(page, button('Continue'), 'Continue', { world });
     } else if (await typed.count()) {
       const name = await typed.first().inputValue();
-      await fillLocator(page, open.locator('input[type="text"]:not([readonly])').filter({ visible: true }).first(), name, 'the name to confirm');
+      // The page's own script turns the button on as the box is typed into: type the name as a person does and wait
+      // until the box holds it.
+      await typeLocator(page, open.locator('input[type="text"]:not([readonly])').filter({ visible: true }).first(), name, { world, name: 'the name to confirm', leave: null });
       await clickLocator(page, button('Continue').or(button('Permanently Delete')), 'the button that goes on', {
         world, hint: 'the button stays off until the name is typed whole.',
       });
