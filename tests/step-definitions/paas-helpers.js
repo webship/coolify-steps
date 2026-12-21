@@ -382,7 +382,15 @@ async function confirmDialog(world) {
       });
     }
     if (await cleanup.count()) {
-      await setChecked(cleanup.first(), false, { timeout: waitBudget(world, 'lookup') });
+      // The page may draw the dialog again with another stage while it is read (a status the app updates live):
+      // a check box that went is no failure, the next pass reads the stage the dialog shows now.
+      try {
+        await setChecked(cleanup.first(), false, { timeout: waitBudget(world, 'lookup') });
+      } catch (e) {
+        if (!isTimeout(e)) throw failure(page, 'The "Run Docker Cleanup" box of the dialog could not be unchecked.', { found: excerpt(e.message, 160), hint: 'uncheck it by hand once to see what covers it.' });
+        await world.smartSettle();
+        continue;
+      }
       await clickLocator(page, button('Continue'), 'Continue', { world });
     } else if (await typed.count()) {
       const name = await typed.first().inputValue();
