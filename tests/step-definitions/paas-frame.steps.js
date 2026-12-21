@@ -33,7 +33,7 @@ When(/^(?:I |we )*open "([^"]*)" from the menu$/, async function (name) {
 
 /**
  * Choose a card of the page by its heading, as a person does: a server type of the onboarding ("This machine"), a
- * kind of resource ("Docker Image", "PostgreSQL").
+ * kind of resource ("Docker Image", "PostgreSQL"); the step waits until the page has moved past the cards.
  *
  * Example #1: When I choose the "This machine" card
  * Example #2: When I choose the "Docker Image" card
@@ -49,6 +49,14 @@ When(/^(?:I |we )*choose the "([^"]*)" card$/, async function (name) {
     hint: 'name a card by its heading, letter case included.',
   }, 'page');
   await h.clickLocator(this.page, target, name, { world: this });
+  // A card leads on (the form of a kind of resource, the next step of the onboarding): wait until the page has moved
+  // past the cards, so the next step finds what the card opened.
+  await h.gone(this, h.card(this, name).filter({ visible: true }), {
+    message: `The page did not move on after the card "${name}" was chosen.`,
+    found: async () => `the notices ${h.quoted((await h.notices(this)).map((n) => n.text))}; ${await h.headings(this)}`,
+    hint: 'a server that is not reachable keeps the onboarding on its cards: When I open the server "localhost"',
+  }, 'page');
+  await this.smartSettle();
 });
 
 /**
