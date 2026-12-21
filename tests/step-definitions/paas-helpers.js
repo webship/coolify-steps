@@ -107,9 +107,18 @@ function clean(text) {
   return String(text || '').replace(/\s+/g, ' ').trim();
 }
 
-/** Quotes a list of texts for a message: "a", "b", "c". */
+/**
+ * Quotes a list of texts for a message: "a", "b", "c", at most eight of them, then how many more. A failure whose
+ * Found line holds many quoted names stops a run (cucumber-js reads the frameless stack of a webship-js failure with
+ * a parser whose time grows with every quote: webship/webship-js#800), and eight names are what a person reads.
+ *
+ * @param {string[]} list - The texts.
+ * @returns {string}
+ */
 function quoted(list) {
-  return list.length ? list.map((t) => `"${excerpt(t, 80)}"`).join(', ') : 'none';
+  if (!list.length) return 'none';
+  const shown = list.slice(0, 8).map((t) => `"${excerpt(t, 60)}"`).join(', ');
+  return list.length > 8 ? `${shown} and ${list.length - 8} more` : shown;
 }
 
 /** The texts of the visible matches of a locator, white space collapsed, each once. */

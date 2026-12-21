@@ -45,7 +45,7 @@ Most scenarios start by signing in, so these are the steps to know first:
 | Step | What it does |
 | --- | --- |
 | `Given I log in as "member"` | Signs in as an account of the users registry, by its handle, through the sign-in page; the account menu proves it |
-| `Given I am logged in as "administrator"` | The same, as the first step of a scenario |
+| `Given I am logged in as "administrator"` | The same, as the first step of a scenario; an account this run signed in already starts from its session (`paas.reuseSessions`) |
 | `When I try to log in as "member" with a wrong password` / `… with the email "…" and the password "…"` | Sends the sign-in form and asserts nothing: for scenarios about the sign-in itself |
 | `Then the login should be refused with "These credentials do not match our records."` | The refusal above the sign-in form (`the registration should be refused …` for the registration form) |
 | `Then I should be logged in as "member"` / `Then I should be logged in` / `should not be logged in` | The account menu names the account |
@@ -128,8 +128,9 @@ worldParameters: {
   // action, a page to load. WEBSHIP_WAIT_LOOKUP, WEBSHIP_WAIT_STEP and WEBSHIP_WAIT_PAGE win.
   timeouts: { lookup: 5000, step: 15000, page: 30000 },
   // How long a deployment may take, in seconds, when the step gives no length (PAAS_DEPLOY_WAIT wins); whether every
-  // page starts as after a person closed the app's two reminders once; the words that say a server is ready.
-  paas: { deployWait: 180, closeReminders: true, serverReadyText: 'ready to host resources' },
+  // page starts as after a person closed the app's two reminders once; the words that say a server is ready; whether a
+  // scenario of an account this run signed in already starts from that session (the app allows five sign-ins a minute).
+  paas: { deployWait: 180, closeReminders: true, serverReadyText: 'ready to host resources', reuseSessions: true },
   // … webship-js's own parameters (minWaitTime, screenshot …)
 },
 ```
@@ -256,6 +257,8 @@ app's forms.
 - The app shows a sponsorship request and a notifications reminder at the foot of every page until a person closes
   them; they cover the account menu. With `paas.closeReminders` (the default) every page starts as after a person
   closed them once (the app's own browser storage keys hold the date).
+- The app allows five sign-ins a minute for an address, then answers "429". The session steps take up the session
+  this run opened for the account instead of sending the form again (`paas.reuseSessions`, on by default).
 - A deployment pulls its image on the server: the build pulls `nginx:alpine` and the app's helper image first
   (`PULL_IMAGES=1`), so a deployment takes about half a minute and the server's images stay the same.
 

@@ -35,6 +35,32 @@ async function submitSignIn(world, email, password) {
 }
 
 /**
+ * The sessions this run opened, by account handle: the browser storage of each, so a later scenario of the same
+ * account starts from it instead of sending the sign-in form again (the app allows five sign-ins a minute for an
+ * address; a suite of many scenarios would meet that limit). A session the app no longer knows is dropped and the
+ * form is used. worldParameters.paas.reuseSessions: false always uses the form.
+ */
+const SESSIONS = new Map();
+
+/**
+ * Starts from the session this run saved for an account, when there is one and the app still knows it: the account
+ * menu of the dashboard names the account.
+ *
+ * @param {object} world - The cucumber World.
+ * @param {string} handle - The handle of the account.
+ * @returns {Promise<boolean>} True when the session was taken up again.
+ */
+async function resumeSession(world, handle) {
+  const saved = SESSIONS.get(handle);
+  if (!saved || h.settings(world).reuseSessions === false) return false;
+  await world.replaceContext({ storageState: saved });
+  await h.openPage(world, '');
+  if ((await h.signedInAs(world)) === h.displayName(world, handle)) return true;
+  SESSIONS.delete(handle);
+  return false;
+}
+
+/**
  * Signs in as an account of worldParameters.users and proves the session from the account menu of the page, which
  * names the account.
  *
@@ -43,6 +69,10 @@ async function submitSignIn(world, email, password) {
  */
 async function signIn(world, handle) {
   const user = h.resolveUser(world, handle);
+  if (await resumeSession(world, handle)) {
+    world.__paasHandle = handle;
+    return;
+  }
   await submitSignIn(world, user.username, user.password);
   await h.reached(world, (url) => !/\/login$/.test(url.pathname), {
     message: `The sign-in as "${handle}" did not leave the sign-in page.`,
@@ -50,7 +80,7 @@ async function signIn(world, handle) {
       const said = await h.formAlert(world);
       return said ? `the sign-in page says "${said}"` : 'no message at all';
     },
-    hint: 'check the email address and the password of the account in worldParameters.users, and that the build made it (ACCOUNTS_ONLY=1 .github/scripts/build-ddev-site.sh makes the accounts again).',
+    hint: 'check the email address and the password of the account in worldParameters.users, and that the build made it (ACCOUNTS_ONLY=1 .github/scripts/build-ddev-site.sh makes the accounts again); the app allows five sign-ins a minute for an address.',
   });
   const who = await h.signedInAs(world);
   const wanted = h.displayName(world, handle);
@@ -61,6 +91,7 @@ async function signIn(world, handle) {
     });
   }
   world.__paasHandle = handle;
+  SESSIONS.set(handle, await world.context.storageState());
 }
 
 /**
@@ -172,6 +203,7 @@ When(/^(?:I |we )*log out$/, async function () {
     message: 'The session did not end: the sign-in form did not show after "Log out".',
     hint: 'check that the account menu offers "Log out".',
   }, 'page');
+  if (this.__paasHandle) SESSIONS.delete(this.__paasHandle);
   this.__paasHandle = null;
 });
 
@@ -211,6 +243,7 @@ Then(/^(?:I |we )*should( not)* be logged in(?: as "([^"]*)")?$/, async function
  * Example #5: When I register the first account as "root"
  */
 When(/^(?:I |we )*register the first account as "([^"]*)"$/, async function (handle) {
+  SESSIONS.delete(handle);
   const page = this.page;
   const user = h.resolveUser(this, handle);
   await this.context.clearCookies();

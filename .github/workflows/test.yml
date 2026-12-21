@@ -112,6 +112,7 @@ jobs:
           # Short waits: every one of these scenarios waits for something that never comes.
           WEBSHIP_WAIT_LOOKUP: '3000'
           WEBSHIP_WAIT_STEP: '4000'
+          WEBSHIP_WAIT_PAGE: '10000'
         run: npm run test:must-fail
 
       - name: Show the log of the site

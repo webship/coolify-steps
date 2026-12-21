@@ -104,10 +104,13 @@ module.exports = {
       //   closeReminders  start every page as after a person closed the app's two reminders once (its own browser
       //                   storage keys); false shows them
       //   serverReadyText the words of a server's overview that say it is ready
+      //   reuseSessions   a scenario of an account this run signed in already starts from that session (the app
+      //                   allows five sign-ins a minute for an address); false always sends the sign-in form
       paas: {
         deployWait: Number(process.env.PAAS_DEPLOY_WAIT) || 180,
         closeReminders: true,
         serverReadyText: 'ready to host resources',
+        reuseSessions: true,
       },
       minWaitTime: {
         page: 3000,
