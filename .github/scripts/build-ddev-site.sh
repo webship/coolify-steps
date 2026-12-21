@@ -173,8 +173,20 @@ echo "  the project Webship: production, staging; the application webship-web ({
 '
 }
 
+# The app removes what a resource ran on its server in a job of its queue, after the page says it is deleted: wait
+# (at most two minutes) until its queues are empty, so the counts see the server as the run left it.
+wait_for_queue() {
+  local i
+  for i in $(seq 1 60); do
+    if [ "$(app_php 'echo Illuminate\Support\Facades\Queue::size("high") + Illuminate\Support\Facades\Queue::size("default");' 2> /dev/null)" = "0" ]; then return 0; fi
+    sleep 2
+  done
+  echo "  (the app's queue did not empty in two minutes)" >&2
+}
+
 # What the site holds, one sorted line each, to compare runs (a run must leave it as it found it).
 counts() {
+  wait_for_queue
   app_php '
 use App\Models\User; use App\Models\Team; use App\Models\Project; use App\Models\Environment; use App\Models\Application; use App\Models\Server; use App\Models\PrivateKey; use App\Models\Service;
 $line = fn ($label, $items) => print($label . ": " . (count($items) ? implode(" ", collect($items)->sort()->values()->all()) : "none") . "\n");
